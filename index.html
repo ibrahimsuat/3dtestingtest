@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sinter · 3D residence explorer</title>
+<meta name="claude:search" content="Interactive 3D explorer for the Sinter residences: seven limestone towers around a water garden. Orbit the site, pick a tower, floor and home, open floor plans and walk through furnished interiors.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a2523">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%232a2523'/%3E%3Cpath d='M7 22V11h4.500v11zM13.750 22V6.500h4.500V22zM20.500 22v-9H25v9z' fill='%23f2f0ec'/%3E%3Cpath d='M5.500 26c2.200-1.700 4.200-1.700 6.400 0s4.200 1.700 6.400 0 4.200-1.700 6.400 0' fill='none' stroke='%238f7fe6' stroke-width='1.600' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app" data-view="overview">
+  <div id="photo" tabindex="0" aria-label="Pictures of the Sinter residences from every side. Drag to turn, scroll to zoom, select a tower to explore its floors."></div>
+  <canvas id="scene" tabindex="0" aria-label="3D model of the Sinter residences. Drag to rotate, scroll to zoom, select a tower to explore its floors."></canvas>
+  <div id="markers"></div>
+  <div id="chips"></div>
+
+  <header class="top">
+    <a class="brand slab" href="#overview" data-act="overview" aria-label="Sinter, back to overview">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 22V11h4.500v11zM13.750 22V6.500h4.500V22zM20.500 22v-9H25v9z"/><path class="brand-wave" d="M5.500 26.500c2.200-1.700 4.200-1.700 6.400 0s4.200 1.700 6.400 0 4.200-1.700 6.400 0"/></svg>
+      <span class="brand-text"><b>Sinter</b><i>Residences on the water garden</i></span>
+    </a>
+    <div class="top-tools">
+      <button class="tool slab" id="btn-saved" data-act="saved" aria-label="Saved residences">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg>
+        <span class="tool-label">Saved</span><span class="badge" id="saved-count" hidden>0</span>
+      </button>
+      <button class="tool slab is-icon" id="btn-help" data-act="help" aria-label="Viewer guide" title="Viewer guide">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.600 9.400a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.200 1-1.200 1.900M12 16.900v.1"/></svg>
+      </button>
+      <button class="tool slab is-icon" id="btn-full" data-act="full" aria-label="Full screen" title="Full screen">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="dockbar">
+  <button class="turn slab" data-act="turn-left" aria-label="Turn the view to the left" title="Turn left"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500C6.200 6 9 5 12 5c4.500 0 8 3 8 7s-3.500 7-8 7c-2 0-3.800-.6-5.200-1.600M4 4v4.700h4.700"/></svg></button>
+  <nav class="dock slab" aria-label="Sections">
+    <button class="dock-b" data-act="overview" data-dock="overview">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l5-2v13M9 20V4l6 2.500V20M15 20v-9l5 2v7M2.500 20h19"/></svg><span>Overview</span>
+    </button>
+    <button class="dock-b" data-act="residences" data-dock="residences">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6.500h12M8 12h12M8 17.500h12M4 6.500h.1M4 12h.1M4 17.500h.1"/></svg><span>Residences</span>
+    </button>
+    <button class="dock-b" data-act="gallery" data-dock="gallery">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="1.500"/><path d="m4 16 4.500-4.500 4 4 2.500-2.500 5 5"/><circle cx="15.500" cy="9.500" r="1.300"/></svg><span>Gallery</span>
+    </button>
+  </nav>
+  <button class="turn slab" data-act="turn-right" aria-label="Turn the view to the right" title="Turn right"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8.500C17.800 6 15 5 12 5c-4.500 0-8 3-8 7s3.500 7 8 7c2 0 3.800-.6 5.200-1.600M20 4v4.700h-4.700"/></svg></button>
+  </div>
+
+  <div class="stack" role="group" aria-label="View controls">
+    <button class="compass slab" data-act="north" aria-label="Compass. Turn the view to face north" title="Face north">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><g id="needle"><path class="n" d="M20 5.500 24 20h-8z"/><path class="s" d="M20 34.500 16 20h8z"/></g><circle cx="20" cy="20" r="1.600"/></svg>
+      <span class="compass-n" aria-hidden="true">N</span>
+    </button>
+    <div class="stack-group slab">
+      <button class="stack-b zoom" data-act="zoom-in" aria-label="Zoom in" title="Zoom in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="stack-b zoom" data-act="zoom-out" aria-label="Zoom out" title="Zoom out"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button class="stack-b" data-act="reset" aria-label="Reset view" title="Reset view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500M4.500 4.500v4.200h4.200"/></svg></button>
+      <button class="stack-b" id="btn-sky" data-act="sky" aria-label="Time of day and weather" aria-expanded="false" aria-controls="sky" title="Time of day and weather"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.600"/><path d="M12 3.500v2M12 18.500v2M3.500 12h2M18.500 12h2M6 6l1.400 1.400M16.600 16.600 18 18M18 6l-1.400 1.400M7.400 16.600 6 18"/></svg></button>
+      <button class="stack-b" id="btn-motion" data-act="motion" aria-label="Pause motion" aria-pressed="false" title="Pause motion"></button>
+      <button class="stack-b" data-act="hide" aria-label="Hide controls" title="Hide controls"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.500 6.200A9.700 9.700 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-3 3.500M6.500 7.600A15 15 0 0 0 3 12s4 6 9 6a8.600 8.600 0 0 0 3.200-.6M9.900 9.900a3 3 0 0 0 4.200 4.200"/></svg></button>
+    </div>
+  </div>
+  <aside id="sky" class="sky slab" aria-label="Time of day and weather" hidden>
+    <div class="sky-row"><label for="tod">Time of day</label><output id="tod-v" for="tod">12:10</output></div>
+    <input id="tod" class="sky-range" type="range" min="420" max="1140" step="5" value="730">
+    <div class="sky-ends" aria-hidden="true"><span>Sunrise</span><span>Noon</span><span>Sunset</span></div>
+    <div class="sky-row"><span id="wx-l">Weather</span></div>
+    <div class="chips" role="group" aria-labelledby="wx-l">
+      <button class="chip is-on" data-act="weather" data-w="sunny" aria-pressed="true">Sunny</button>
+      <button class="chip" data-act="weather" data-w="overcast" aria-pressed="false">Overcast</button>
+      <button class="chip" data-act="weather" data-w="rainy" aria-pressed="false">Rainy</button>
+    </div>
+  </aside>
+  <button class="show slab" data-act="show" aria-label="Show controls"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.600"/></svg><span>Show controls</span></button>
+
+  <p id="hint" class="hint" role="status"></p>
+  <div id="tip" class="tip" hidden></div>
+
+  <aside id="panel" class="panel slab" aria-label="Selection" hidden></aside>
+  <aside id="list" class="list slab" aria-label="Residences" hidden></aside>
+  <section id="tour" class="tour" aria-label="Interior walk-through" hidden></section>
+  <section id="gallery" class="gallery" aria-label="Gallery" hidden></section>
+  <div id="modal" class="modal" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="fallback" class="fallback" hidden>
+    <div class="slab fallback-card">
+      <h2>The 3D model could not start</h2>
+      <p>This explorer draws the building live with WebGL, which is switched off or unavailable in this browser. The residences list, floor plan drawings and gallery still work.</p>
+    </div>
+  </div>
+
+  <div id="loader" class="loader">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 22V11h4.500v11zM13.750 22V6.500h4.500V22zM20.500 22v-9H25v9z"/><path class="brand-wave" d="M5.500 26.500c2.200-1.700 4.200-1.700 6.400 0s4.200 1.700 6.400 0 4.200-1.700 6.400 0"/></svg>
+    <p class="loader-name">Sinter</p>
+    <p class="loader-note">Opening the residences</p>
+    <div class="loader-bar"><i></i></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
